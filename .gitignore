@@ -27,3 +27,6 @@ appsettings.Local.json
 appsettings.Development.json
 # Accidental Git pager output
 /-files*
+/RescueFlow.API/RescueFlow.API.http
+/RescueFlow.API/appsettings.Development.json
+/docs/Previous-README.md
