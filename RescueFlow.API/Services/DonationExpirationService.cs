@@ -77,12 +77,20 @@ namespace RescueFlow.API.Services
             var donationIds = await db.Donations
                 .AsNoTracking()
                 .Where(d =>
-                    (d.Status == "Available" ||
-                     d.Status == "Accepted" ||
-                     d.Status == "Assigned") &&
-                    (d.PickupDeadline <= now ||
-                     (d.FoodExpiresAt.HasValue &&
-                      d.FoodExpiresAt.Value <= now)))
+                    (
+                        (d.Status == "Available" ||
+                         d.Status == "Accepted" ||
+                         d.Status == "Assigned") &&
+                        (d.PickupDeadline <= now ||
+                         (d.FoodExpiresAt.HasValue &&
+                          d.FoodExpiresAt.Value <= now))
+                    )
+                    ||
+                    (
+                        d.Status == "PickedUp" &&
+                        d.FoodExpiresAt.HasValue &&
+                        d.FoodExpiresAt.Value <= now
+                    ))
                 .OrderBy(d => d.PickupDeadline)
                 .Take(100)
                 .Select(d => d.DonationId)
@@ -148,7 +156,8 @@ namespace RescueFlow.API.Services
 
                 if (donation.Status != "Available" &&
                     donation.Status != "Accepted" &&
-                    donation.Status != "Assigned")
+                    donation.Status != "Assigned" &&
+                    donation.Status != "PickedUp")
                 {
                     return;
                 }
@@ -162,38 +171,70 @@ namespace RescueFlow.API.Services
                     donation.FoodExpiresAt.HasValue &&
                     donation.FoodExpiresAt.Value <= now;
 
-                if (!deadlinePassed && !foodExpired)
+                var inTransit =
+                    donation.Status == "PickedUp";
+
+                // After pickup, the pickup deadline
+                // no longer determines eligibility.
+
+                if (inTransit)
+                {
+                    if (!foodExpired)
+                        return;
+                }
+                else if (!deadlinePassed && !foodExpired)
+                {
                     return;
+                }
+
+                var terminalStatus = inTransit
+                    ? "Failed"
+                    : "Expired";
 
                 var assignment = await db.VolunteerAssignments
                     .FirstOrDefaultAsync(
                         a => a.DonationId == donationId,
                         cancellationToken);
 
-                // Never expire food already collected.
+                // Never modify an inconsistent rescue.
 
-                if (assignment != null &&
-                    assignment.Status != "Assigned" &&
-                    assignment.Status != "Expired")
+                if (inTransit)
                 {
-                    _logger.LogWarning(
-                        "Skipping inconsistent donation {DonationId}.",
-                        donationId);
+                    if (assignment == null ||
+                        assignment.Status != "PickedUp")
+                    {
+                        _logger.LogWarning(
+                            "Picked-up donation {DonationId} has an inconsistent assignment.",
+                            donationId);
 
-                    return;
+                        return;
+                    }
+                }
+                else
+                {
+                    if (assignment != null &&
+                        assignment.Status != "Assigned" &&
+                        assignment.Status != "Expired")
+                    {
+                        _logger.LogWarning(
+                            "Skipping inconsistent donation {DonationId}.",
+                            donationId);
+
+                        return;
+                    }
+
+                    if (donation.Status == "Assigned" &&
+                        assignment == null)
+                    {
+                        _logger.LogWarning(
+                            "Assigned donation {DonationId} has no assignment.",
+                            donationId);
+
+                        return;
+                    }
                 }
 
-                if (donation.Status == "Assigned" &&
-                    assignment == null)
-                {
-                    _logger.LogWarning(
-                        "Assigned donation {DonationId} has no assignment.",
-                        donationId);
-
-                    return;
-                }
-
-                donation.Status = "Expired";
+                donation.Status = terminalStatus;
                 donation.UpdatedAt = now;
 
                 recipients.Add(donation.DonorId);
@@ -206,7 +247,7 @@ namespace RescueFlow.API.Services
 
                 if (assignment != null)
                 {
-                    assignment.Status = "Expired";
+                    assignment.Status = terminalStatus;
 
                     // Invalidate outstanding verification codes.
 
@@ -226,10 +267,18 @@ namespace RescueFlow.API.Services
                     ? "Food consumption deadline passed."
                     : "Pickup deadline passed.";
 
+                var notificationTitle = inTransit
+                    ? "Food safety alert - rescue failed"
+                    : "Donation expired";
+
+                var notificationMessage = inTransit
+                    ? $"Donation #{donationId} expired during transportation. Do not consume or distribute this food. Contact the assigned NGO for safe disposal instructions."
+                    : $"Donation #{donationId} expired. {reason}";
+
                 NotificationService.Add(
                     db,
-                    "Donation expired",
-                    $"Donation #{donationId} expired. {reason}",
+                    notificationTitle,
+                    notificationMessage,
                     recipients.Select(id => (int?)id).ToArray());
 
                 // Persist donation, assignment and notifications
@@ -242,7 +291,7 @@ namespace RescueFlow.API.Services
             }
 
             _logger.LogInformation(
-                "Donation {DonationId} automatically expired.",
+                "Donation {DonationId} automatically closed due to expiration.",
                 donationId);
 
             // Push real-time notification updates only
