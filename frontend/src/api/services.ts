@@ -111,12 +111,12 @@ export const assignmentsApi = {
     const { data } = await apiClient.get<VolunteerAssignment[]>('/api/volunteer-assignments/my-assignments');
     return data;
   },
-  confirmPickup: async (assignmentId: number): Promise<VolunteerAssignment> => {
-    const { data } = await apiClient.patch<VolunteerAssignment>(`/api/volunteer-assignments/${assignmentId}/pickup`);
+  confirmPickup: async (assignmentId: number, otp: string): Promise<VolunteerAssignment> => {
+    const { data } = await apiClient.patch<VolunteerAssignment>(`/api/volunteer-assignments/${assignmentId}/pickup`, { otp });
     return data;
   },
-  confirmDelivery: async (assignmentId: number): Promise<VolunteerAssignment> => {
-    const { data } = await apiClient.patch<VolunteerAssignment>(`/api/volunteer-assignments/${assignmentId}/deliver`);
+  confirmDelivery: async (assignmentId: number, otp: string): Promise<VolunteerAssignment> => {
+    const { data } = await apiClient.patch<VolunteerAssignment>(`/api/volunteer-assignments/${assignmentId}/deliver`, { otp });
     return data;
   },
   completeAssignment: async (assignmentId: number): Promise<VolunteerAssignment> => {

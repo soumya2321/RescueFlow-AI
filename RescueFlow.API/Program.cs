@@ -48,6 +48,7 @@ builder.Services.AddDbContext<RescueFlowDbContext>(options =>
         builder.Configuration.GetConnectionString("RescueFlowDB")));
 
 builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddSingleton<RescueFlow.API.Services.AssignmentOtpService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT Key is not configured.");
@@ -204,7 +205,8 @@ app.Use(async (context, next) =>
 {
     var path = context.Request.Path;
     if (context.User.IsInRole("NGO") && !HttpMethods.IsGet(context.Request.Method) &&
-        (path.StartsWithSegments("/api/donations") || path.StartsWithSegments("/api/volunteer-assignments")))
+        (path.StartsWithSegments("/api/donations") || path.StartsWithSegments("/api/volunteer-assignments") ||
+         path.StartsWithSegments("/api/assignment-otp")))
     {
         var db = context.RequestServices.GetRequiredService<RescueFlowDbContext>();
         var id = int.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
