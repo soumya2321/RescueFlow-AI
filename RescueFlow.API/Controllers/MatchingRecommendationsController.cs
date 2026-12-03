@@ -115,6 +115,7 @@ namespace RescueFlow.API.Controllers
                     n.MaximumCapacity > 0)
                 .Select(n => new
                 {
+                    n.NGOProfileId,
                     n.UserId,
                     n.OrganizationName,
                     n.MaximumCapacity,
@@ -123,6 +124,28 @@ namespace RescueFlow.API.Controllers
                     n.Longitude
                 })
                 .ToListAsync(cancellationToken);
+
+            // Retrieve active food category preferences.
+
+            var profileIds = profiles
+                .Select(n => n.NGOProfileId)
+                .ToList();
+
+            var activeCategories =
+                await _db.NGOAcceptedCategories
+                    .AsNoTracking()
+                    .Where(c =>
+                        c.IsActive &&
+                        profileIds.Contains(c.NGOProfileId))
+                    .Select(c => new
+                    {
+                        c.NGOProfileId,
+                        c.FoodCategory
+                    })
+                    .ToListAsync(cancellationToken);
+
+            var categoryLookup = activeCategories
+                .ToLookup(c => c.NGOProfileId);
 
             // Current NGO workload and reserved capacity.
 
@@ -193,10 +216,14 @@ namespace RescueFlow.API.Controllers
                         ngo.Latitude,
                         ngo.Longitude);
 
-                // Category preferences are not yet
-                // integrated into the EF Core model.
+                // Compare against the NGO's active preferences.
 
-                const bool categoryCompatible = false;
+                var categoryCompatible =
+                    categoryLookup[ngo.NGOProfileId]
+                        .Any(c => string.Equals(
+                            c.FoodCategory.Trim(),
+                            donation.FoodCategory.Trim(),
+                            StringComparison.OrdinalIgnoreCase));
 
                 var match = _matching.ScoreNgo(
                     distance,
@@ -216,7 +243,7 @@ namespace RescueFlow.API.Controllers
                         availableCapacity,
                         ngo.CapacityUnit,
                         workload.Count,
-                        false,
+                        categoryCompatible,
                         match));
             }
 
@@ -239,8 +266,8 @@ namespace RescueFlow.API.Controllers
                 donation.Unit,
                 donation.UrgencyLevel,
                 algorithm = "Weighted rule-based matching",
-                categoryCompatibilityVerified = false,
-                maximumCurrentlyAchievableScore = 80,
+                categoryCompatibilityVerified = true,
+                maximumCurrentlyAchievableScore = 100,
                 generatedAt = DateTime.UtcNow,
                 totalEligible = recommendations.Count,
                 recommendations = ranked

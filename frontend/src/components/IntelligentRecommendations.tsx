@@ -380,6 +380,18 @@ export function IntelligentRecommendations({
 
                 </div>
 
+                {ngo && (
+                  <p className={`rounded-lg px-3 py-2 text-xs ${
+                    ngo.categoryCompatibilityVerified
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}>
+                    {ngo.categoryCompatibilityVerified
+                      ? 'Food category matches NGO preferences (+20 points)'
+                      : 'Food category compatibility not confirmed (0 points)'}
+                  </p>
+                )}
+
                 {volunteer && !volunteer.hasFreshLocation && (
                   <p className="text-xs text-amber-700">
                     Location unavailable or outdated.

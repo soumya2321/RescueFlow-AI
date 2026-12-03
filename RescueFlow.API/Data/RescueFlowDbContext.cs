@@ -23,10 +23,43 @@ namespace RescueFlow.API.Data
 
         public DbSet<Notification> Notifications => Set<Notification>();
 
+        public DbSet<NGOAcceptedCategory> NGOAcceptedCategories
+            => Set<NGOAcceptedCategory>();
+
         protected override void OnModelCreating(
             ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<NGOAcceptedCategory>(entity =>
+            {
+                entity.ToTable("NGOAcceptedCategories", "dbo");
+
+                entity.HasKey(c => c.NGOAcceptedCategoryId);
+
+                entity.Property(c => c.NGOAcceptedCategoryId)
+                    .ValueGeneratedOnAdd();
+
+                entity.Property(c => c.FoodCategory)
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.HasOne<NGOProfile>()
+                    .WithMany()
+                    .HasForeignKey(c => c.NGOProfileId)
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName(
+                        "FK_NGOAcceptedCategories_NGOProfiles");
+
+                entity.HasIndex(c => new
+                {
+                    c.NGOProfileId,
+                    c.FoodCategory
+                })
+                .IsUnique()
+                .HasDatabaseName(
+                    "UQ_NGOAcceptedCategories_Profile_Category");
+            });
             modelBuilder.Entity<Notification>(e => {
                 e.ToTable("Notifications", "dbo");
                 e.HasOne<User>().WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);

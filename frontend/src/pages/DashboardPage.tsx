@@ -1,4 +1,5 @@
 import { MatchingLocationSettings } from '../components/MatchingLocationSettings';
+import { NGOCategorySettings } from '../components/NGOCategorySettings';
 import { PickupOpportunities } from '../components/PickupOpportunities';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -117,6 +118,12 @@ export const DashboardPage: React.FC = () => {
         <MatchingLocationSettings
           key={`volunteer-${user.userId}`}
           mode="volunteer"
+        />
+      )}
+
+      {user?.role === 'NGO' && (
+        <NGOCategorySettings
+          key={`ngo-categories-${user.userId}`}
         />
       )}
 
