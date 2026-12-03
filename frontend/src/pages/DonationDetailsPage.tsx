@@ -1,3 +1,4 @@
+import { AssignmentNavigation } from '../components/AssignmentNavigation';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Clock, MapPin, Package, ShieldCheck, Truck } from 'lucide-react';
@@ -216,6 +217,15 @@ const allowedNextStatuses =
             </div>
           </div>
         </div>
+      )}
+
+      {user?.role === 'Volunteer' &&
+        assignment &&
+        (assignment.status === 'Assigned' ||
+         assignment.status === 'PickedUp') && (
+          <AssignmentNavigation
+            donationId={donation.donationId}
+          />
       )}
 
       {/* Status Workflow & Volunteer Assignment */}
