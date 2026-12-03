@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { authApi } from '../api/services';
+import { startRealtimeNotifications } from '../api/realtime';
 import type { AuthResponse, LoginRequest, RegisterRequest, UserProfile } from '../types';
 
 interface AuthContextValue {
@@ -21,6 +22,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return raw ? JSON.parse(raw) : null;
   });
   const [loading, setLoading] = useState<boolean>(!!localStorage.getItem('rescueflow_token'));
+
+  useEffect(() => {
+    if (!token || !user || loading) return;
+
+    return startRealtimeNotifications(token);
+  }, [token, user?.userId, loading]);
 
   const persistAuth = (auth: AuthResponse) => {
     localStorage.setItem('rescueflow_token', auth.token);

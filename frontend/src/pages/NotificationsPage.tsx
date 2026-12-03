@@ -15,7 +15,22 @@ export function NotificationsPage() {
     catch (e) { setError(extractErrorMessage(e)); }
     finally { running.current = false; setLoading(false); }
   }, []);
-  useEffect(() => { void refresh(); const timer = window.setInterval(refresh, 30000); return () => window.clearInterval(timer); }, [refresh]);
+  useEffect(() => {
+    void refresh();
+
+    const timer = window.setInterval(refresh, 30000);
+
+    window.addEventListener(
+      'rescueflow-notifications-changed', refresh
+    );
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(
+        'rescueflow-notifications-changed', refresh
+      );
+    };
+  }, [refresh]);
   async function act(id?: number) {
     if (running.current) return;
     running.current = true; setBusy(true);

@@ -11,6 +11,10 @@ using Microsoft.AspNetCore.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
+builder.Logging.AddFilter(
+    "Microsoft.AspNetCore.Hosting.Diagnostics",
+    LogLevel.Warning);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
@@ -74,6 +78,19 @@ builder.Services.AddAuthentication(
         // Validate the account on every authenticated request.
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+
+                if (!string.IsNullOrEmpty(token) &&
+                    context.HttpContext.Request.Path
+                        .StartsWithSegments("/api/hubs/notifications"))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            },
             OnTokenValidated = async context =>
             {
                 var userIdClaim = context.Principal?
@@ -181,6 +198,7 @@ app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<NotificationPushMiddleware>();
 // Enforce live verification on NGO rescue mutations, not login/profile access.
 app.Use(async (context, next) =>
 {
@@ -206,5 +224,12 @@ app.Use(async (context, next) =>
 });
 
 app.MapControllers();
+
+app.MapHub<RescueFlow.API.Hubs.NotificationHub>(
+    "/api/hubs/notifications",
+    options =>
+    {
+        options.CloseOnAuthenticationExpiration = true;
+    });
 
 app.Run();
