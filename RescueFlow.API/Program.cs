@@ -11,6 +11,20 @@ using Microsoft.AspNetCore.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
+
+builder.Services.AddSingleton<
+    RescueFlow.API.Services.IntelligentMatchingService>();
+
+if (builder.Configuration.GetValue<bool>(
+    "DonationExpiration:Enabled"))
+{
+    builder.Services.AddHostedService<
+        RescueFlow.API.Services.DonationExpirationService>();
+}
+builder.Logging.AddFilter(
+    "Microsoft.AspNetCore.Hosting.Diagnostics",
+    LogLevel.Warning);
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
@@ -44,6 +58,7 @@ builder.Services.AddDbContext<RescueFlowDbContext>(options =>
         builder.Configuration.GetConnectionString("RescueFlowDB")));
 
 builder.Services.AddScoped<JwtTokenService>();
+builder.Services.AddSingleton<RescueFlow.API.Services.AssignmentOtpService>();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException("JWT Key is not configured.");
@@ -74,6 +89,19 @@ builder.Services.AddAuthentication(
         // Validate the account on every authenticated request.
         options.Events = new JwtBearerEvents
         {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+
+                if (!string.IsNullOrEmpty(token) &&
+                    context.HttpContext.Request.Path
+                        .StartsWithSegments("/api/hubs/notifications"))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            },
             OnTokenValidated = async context =>
             {
                 var userIdClaim = context.Principal?
@@ -180,13 +208,16 @@ app.UseCors("AllowFrontend");
 // app.UseHttpsRedirection();
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
+app.UseMiddleware<NotificationPushMiddleware>();
 // Enforce live verification on NGO rescue mutations, not login/profile access.
 app.Use(async (context, next) =>
 {
     var path = context.Request.Path;
     if (context.User.IsInRole("NGO") && !HttpMethods.IsGet(context.Request.Method) &&
-        (path.StartsWithSegments("/api/donations") || path.StartsWithSegments("/api/volunteer-assignments")))
+        (path.StartsWithSegments("/api/donations") || path.StartsWithSegments("/api/volunteer-assignments") ||
+         path.StartsWithSegments("/api/assignment-otp")))
     {
         var db = context.RequestServices.GetRequiredService<RescueFlowDbContext>();
         var id = int.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -206,5 +237,12 @@ app.Use(async (context, next) =>
 });
 
 app.MapControllers();
+
+app.MapHub<RescueFlow.API.Hubs.NotificationHub>(
+    "/api/hubs/notifications",
+    options =>
+    {
+        options.CloseOnAuthenticationExpiration = true;
+    });
 
 app.Run();

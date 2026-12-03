@@ -1,5 +1,5 @@
 import { NotificationBell } from './NotificationBell';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -29,6 +29,39 @@ export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+
+    const desktop = window.matchMedia('(min-width: 1024px)');
+
+    const handleResize = () => {
+      if (desktop.matches) {
+        setMobileOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    desktop.addEventListener('change', handleResize);
+
+    handleResize();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+      desktop.removeEventListener('change', handleResize);
+    };
+  }, [mobileOpen]);
 
   const navItems: NavItem[] = [
     { to: '/ngo/profile', label: 'NGO Verification', icon: <Users className="w-4 h-4" />, roles: ['NGO'] },
@@ -77,6 +110,7 @@ export const Layout: React.FC = () => {
   const visibleItems = navItems.filter((item) => !item.roles || (user && item.roles.includes(user.role)));
 
   const handleLogout = () => {
+    setMobileOpen(false);
     logout();
     navigate('/login');
   };
@@ -136,7 +170,7 @@ export const Layout: React.FC = () => {
 
       {/* Mobile Header + Drawer */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+        <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200 px-3 sm:px-4 py-3 flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
               <Sprout className="w-4 h-4" />
@@ -147,7 +181,9 @@ export const Layout: React.FC = () => {
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
             className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-            aria-label="Toggle Menu"
+            aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={mobileOpen}
+            aria-controls={mobileOpen ? "mobile-navigation" : undefined}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -156,17 +192,20 @@ export const Layout: React.FC = () => {
         {mobileOpen && (
           <div className="lg:hidden fixed inset-0 z-40 bg-slate-900/40" onClick={() => setMobileOpen(false)}>
             <div
-              className="w-72 bg-white h-full p-4 flex flex-col justify-between shadow-xl"
+              id="mobile-navigation"
+              role="region"
+              aria-label="Mobile navigation"
+              className="w-72 max-w-[90vw] bg-white h-full p-4 flex flex-col justify-between gap-4 shadow-xl overflow-y-auto overscroll-contain"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <span className="font-bold text-slate-900">Navigation</span>
-                  <button onClick={() => setMobileOpen(false)} className="p-1 text-slate-500">
+                  <button type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="p-2 rounded-lg text-slate-500 hover:bg-slate-100">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <nav className="space-y-1">{renderLinks(() => setMobileOpen(false))}</nav>
+                <nav aria-label="Mobile menu" className="space-y-1">{renderLinks(() => setMobileOpen(false))}</nav>
               </div>
               <button
                 onClick={handleLogout}
@@ -179,7 +218,7 @@ export const Layout: React.FC = () => {
           </div>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 p-3 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto break-words">
           <Outlet />
         </main>
       </div>

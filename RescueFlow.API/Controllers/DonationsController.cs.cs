@@ -65,6 +65,28 @@ private static readonly string[] ValidStorageTypes =
             return query.Where(d => false);
         }
 
+        private void ProtectPickupCoordinates(
+            Donation donation,
+            int userId)
+        {
+            var allowed =
+                User.IsInRole("Admin") ||
+                (User.IsInRole("Donor") &&
+                 donation.DonorId == userId) ||
+                (User.IsInRole("NGO") &&
+                 donation.AcceptedByNgoId == userId) ||
+                User.IsInRole("Volunteer");
+
+            // Volunteer access is already restricted
+            // by the VisibleDonations ownership query.
+
+            if (!allowed)
+            {
+                donation.PickupLatitude = null;
+                donation.PickupLongitude = null;
+            }
+        }
+
         // GET: api/donations
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Donation>>> GetDonations()
@@ -77,6 +99,7 @@ private static readonly string[] ValidStorageTypes =
 
             foreach (var donation in donations)
             {
+                ProtectPickupCoordinates(donation, userId);
                 var urgency = _urgencyService.CalculateUrgency(donation);
 
                 donation.UrgencyScore = urgency.Score;
@@ -85,6 +108,7 @@ private static readonly string[] ValidStorageTypes =
 
             return Ok(donations);
         }
+
 
         // GET: api/donations/1
         [HttpGet("{id:int}")]
@@ -98,6 +122,8 @@ private static readonly string[] ValidStorageTypes =
 
             if (donation == null)
                 return NotFound("Donation not found.");
+
+            ProtectPickupCoordinates(donation, userId);
 
             var urgency = _urgencyService.CalculateUrgency(donation);
 
@@ -113,6 +139,43 @@ private static readonly string[] ValidStorageTypes =
         public async Task<ActionResult<Donation>> CreateDonation(
             [FromBody] Donation donation)
         {
+            if (!IntelligentMatchingService.ValidCoordinates(
+                donation.PickupLatitude,
+                donation.PickupLongitude))
+            {
+                return BadRequest(new
+                {
+                    message = "Provide valid latitude and longitude together, or leave both empty."
+                });
+            }
+
+            if (donation.PreparedAt == null ||
+    donation.FoodExpiresAt == null ||
+    donation.PreparedAt > DateTime.UtcNow ||
+    donation.FoodExpiresAt <= DateTime.UtcNow ||
+    donation.FoodExpiresAt <= donation.PreparedAt ||
+    donation.PickupDeadline >= donation.FoodExpiresAt ||
+    string.IsNullOrWhiteSpace(donation.AllergenInformation) ||
+    donation.AllergenInformation.Length > 500)
+{
+    return BadRequest(new
+    {
+        message = "Provide valid preparation, expiry and allergen information. Pickup must occur before expiry."
+    });
+}
+
+if (!donation.NoVisibleSpoilage ||
+                !donation.ProperStorageConfirmed ||
+                !donation.SafePackagingConfirmed ||
+                !donation.WithinConsumptionPeriod ||
+                !donation.FoodInformationConfirmed)
+            {
+                return BadRequest(
+                    "All food safety declarations must be confirmed.");
+            }
+
+            donation.SafetyDeclaredAt = DateTime.UtcNow;
+
             if (string.IsNullOrWhiteSpace(donation.FoodName))
                 return BadRequest("Food name is required.");
 
@@ -196,6 +259,31 @@ donation.AcceptedByNgoId = null;
         public async Task<IActionResult> UpdateDonation(
             int id, [FromBody] Donation updatedDonation)
         {
+            if (updatedDonation.PreparedAt == null ||
+    updatedDonation.FoodExpiresAt == null ||
+    updatedDonation.PreparedAt > DateTime.UtcNow ||
+    updatedDonation.FoodExpiresAt <= DateTime.UtcNow ||
+    updatedDonation.FoodExpiresAt <= updatedDonation.PreparedAt ||
+    updatedDonation.PickupDeadline >= updatedDonation.FoodExpiresAt ||
+    string.IsNullOrWhiteSpace(updatedDonation.AllergenInformation) ||
+    updatedDonation.AllergenInformation.Length > 500)
+{
+    return BadRequest(new
+    {
+        message = "Provide valid preparation, expiry and allergen information. Pickup must occur before expiry."
+    });
+}
+
+if (!updatedDonation.NoVisibleSpoilage ||
+                !updatedDonation.ProperStorageConfirmed ||
+                !updatedDonation.SafePackagingConfirmed ||
+                !updatedDonation.WithinConsumptionPeriod ||
+                !updatedDonation.FoodInformationConfirmed)
+            {
+                return BadRequest(
+                    "All food safety declarations must be confirmed.");
+            }
+
             var donation = await _context.Donations
                 .FirstOrDefaultAsync(d => d.DonationId == id);
 
@@ -260,9 +348,40 @@ if (updatedDonation.Quantity > 99999999.99m ||
             donation.FoodCategory = updatedDonation.FoodCategory;
             donation.Quantity = updatedDonation.Quantity;
             donation.Unit = updatedDonation.Unit;
+            // Do not revive a donation whose original
+            // deadline has already passed.
+
+            if (donation.PickupDeadline <= DateTime.UtcNow ||
+                (donation.FoodExpiresAt.HasValue &&
+                 donation.FoodExpiresAt.Value <= DateTime.UtcNow))
+            {
+                return BadRequest(new
+                {
+                    message = "Expired donations cannot be edited. Create a new donation if appropriate."
+                });
+            }
+
             donation.FoodCondition = updatedDonation.FoodCondition;
+            donation.PreparedAt = updatedDonation.PreparedAt;
+            donation.FoodExpiresAt = updatedDonation.FoodExpiresAt;
+            donation.AllergenInformation = updatedDonation.AllergenInformation;
+            donation.NoVisibleSpoilage = updatedDonation.NoVisibleSpoilage;
+            donation.ProperStorageConfirmed = updatedDonation.ProperStorageConfirmed;
+            donation.SafePackagingConfirmed = updatedDonation.SafePackagingConfirmed;
+            donation.WithinConsumptionPeriod = updatedDonation.WithinConsumptionPeriod;
+            donation.FoodInformationConfirmed = updatedDonation.FoodInformationConfirmed;
+            donation.SafetyDeclaredAt = DateTime.UtcNow;
             donation.StorageType = updatedDonation.StorageType;
             donation.PickupDeadline = updatedDonation.PickupDeadline;
+            if (!string.Equals(
+                donation.PickupAddress?.Trim(),
+                updatedDonation.PickupAddress?.Trim(),
+                StringComparison.Ordinal))
+            {
+                donation.PickupLatitude = null;
+                donation.PickupLongitude = null;
+            }
+
             donation.PickupAddress = updatedDonation.PickupAddress;
             donation.Description = updatedDonation.Description;
             donation.UpdatedAt = DateTime.UtcNow;
@@ -465,6 +584,26 @@ if (donation.Status != "Available")
 // Record the NGO that accepts the donation.
 if (validStatus == "Accepted")
 {
+    if (!donation.NoVisibleSpoilage ||
+        !donation.ProperStorageConfirmed ||
+        !donation.SafePackagingConfirmed ||
+        !donation.WithinConsumptionPeriod ||
+        !donation.FoodInformationConfirmed ||
+        donation.SafetyDeclaredAt == null ||
+        donation.PreparedAt == null ||
+        donation.FoodExpiresAt == null ||
+        donation.PreparedAt > DateTime.UtcNow ||
+        donation.FoodExpiresAt <= donation.PreparedAt ||
+        donation.FoodExpiresAt <= DateTime.UtcNow ||
+        donation.PickupDeadline >= donation.FoodExpiresAt ||
+        string.IsNullOrWhiteSpace(donation.AllergenInformation))
+    {
+        return BadRequest(new
+        {
+            message = "The donor must complete the food safety declaration before acceptance."
+        });
+    }
+
     if (donation.PickupDeadline <= DateTime.UtcNow)
     {
         return BadRequest(new
@@ -477,7 +616,20 @@ if (validStatus == "Accepted")
 }
 
 if (validStatus == "Accepted")
-    NotificationService.Add(_context, "Donation accepted", "Your donation was accepted: " + donation.FoodName, donation.DonorId);
+{
+    NotificationService.Add(
+        _context,
+        "Donation accepted",
+        "Your donation was accepted: " + donation.FoodName,
+        donation.DonorId
+    );
+
+    await NotificationService.Volunteers(
+        _context,
+        "An NGO accepted " + donation.FoodName +
+        ". A new pickup opportunity is available."
+    );
+}
 else if (validStatus == "Cancelled" || validStatus == "Rejected" || validStatus == "Expired")
     NotificationService.Add(_context, "Donation status updated", donation.FoodName + " is " + validStatus + ".", donation.DonorId == userId ? null : donation.DonorId, donation.AcceptedByNgoId == userId ? null : donation.AcceptedByNgoId);
 donation.Status = validStatus;
@@ -500,6 +652,7 @@ return Ok(donation);
         }
 
 
+
         // GET: api/donations/1/urgency
         [HttpGet("{id:int}/urgency")]
         public async Task<IActionResult> GetDonationUrgency(int id)
@@ -513,10 +666,13 @@ return Ok(donation);
             if (donation == null)
                 return NotFound("Donation not found.");
 
+            ProtectPickupCoordinates(donation, userId);
+
             var urgency = _urgencyService.CalculateUrgency(donation);
 
             return Ok(urgency);
         }
+
 
         // GET: api/donations/urgency-ranking
         [HttpGet("urgency-ranking")]

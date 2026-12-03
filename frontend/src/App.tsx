@@ -1,31 +1,53 @@
-import { NotificationsPage } from './pages/NotificationsPage';
-import React from 'react';
+
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
-import { LandingPage } from './pages/LandingPage';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { DonationsPage } from './pages/DonationsPage';
-import { CreateDonationPage } from './pages/CreateDonationPage';
-import { DonationDetailsPage } from './pages/DonationDetailsPage';
-import { UrgencyRankingPage } from './pages/UrgencyRankingPage';
-import { AvailableDonationsPage } from './pages/AvailableDonationsPage';
-import { AcceptedDonationsPage } from './pages/AcceptedDonationsPage';
-import { AssignedTasksPage } from './pages/AssignedTasksPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { ManageUsersPage } from './pages/ManageUsersPage';
 
-import { NGOProfilePage, ManageNGOsPage } from './pages/NGOPages';
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then(module => ({ default: module.NotificationsPage })));
+const LandingPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.LandingPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then(module => ({ default: module.LoginPage })));
+const RegisterPage = lazy(() => import('./pages/RegisterPage').then(module => ({ default: module.RegisterPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then(module => ({ default: module.DashboardPage })));
+const DonationsPage = lazy(() => import('./pages/DonationsPage').then(module => ({ default: module.DonationsPage })));
+const CreateDonationPage = lazy(() => import('./pages/CreateDonationPage').then(module => ({ default: module.CreateDonationPage })));
+const DonationDetailsPage = lazy(() => import('./pages/DonationDetailsPage').then(module => ({ default: module.DonationDetailsPage })));
+const UrgencyRankingPage = lazy(() => import('./pages/UrgencyRankingPage').then(module => ({ default: module.UrgencyRankingPage })));
+const AvailableDonationsPage = lazy(() => import('./pages/AvailableDonationsPage').then(module => ({ default: module.AvailableDonationsPage })));
+const AcceptedDonationsPage = lazy(() => import('./pages/AcceptedDonationsPage').then(module => ({ default: module.AcceptedDonationsPage })));
+const AssignedTasksPage = lazy(() => import('./pages/AssignedTasksPage').then(module => ({ default: module.AssignedTasksPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then(module => ({ default: module.ProfilePage })));
+const ManageUsersPage = lazy(() => import('./pages/ManageUsersPage').then(module => ({ default: module.ManageUsersPage })));
+const NGOProfilePage = lazy(() => import('./pages/NGOPages').then(module => ({ default: module.NGOProfilePage })));
+const ManageNGOsPage = lazy(() => import('./pages/NGOPages').then(module => ({ default: module.ManageNGOsPage })));
+
+function PageLoading() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-[60vh] flex flex-col items-center justify-center gap-4"
+    >
+      <div
+        aria-hidden="true"
+        className="h-10 w-10 rounded-full border-4 border-emerald-100 border-t-emerald-600 animate-spin"
+      />
+
+      <p className="text-sm font-medium text-slate-600">
+        Loading RescueFlow AI...
+      </p>
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
+          <Suspense fallback={<PageLoading />}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -49,7 +71,16 @@ export default function App() {
                 path="/donations/create"
                 element={
                   <ProtectedRoute allowedRoles={['Donor']}>
-                    <CreateDonationPage />
+                    <CreateDonationPage key="create" />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/donations/:id/edit"
+                element={
+                  <ProtectedRoute allowedRoles={['Donor']}>
+                    <CreateDonationPage key="edit" />
                   </ProtectedRoute>
                 }
               />
@@ -107,6 +138,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

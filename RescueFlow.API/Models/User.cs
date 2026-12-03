@@ -30,6 +30,19 @@ public class User
 
     public bool IsActive { get; set; } = true;
 
+    [Range(-90.0, 90.0)]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double? VolunteerLatitude { get; set; }
+
+    [Range(-180.0, 180.0)]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double? VolunteerLongitude { get; set; }
+
+    public bool IsAvailableForPickup { get; set; } = false;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public DateTime? VolunteerLocationUpdatedAt { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

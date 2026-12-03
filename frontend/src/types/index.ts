@@ -49,6 +49,17 @@ export interface LoginRequest {
 }
 
 export interface Donation {
+  pickupLatitude?: number | null;
+  pickupLongitude?: number | null;
+  preparedAt?: string | null;
+  foodExpiresAt?: string | null;
+  allergenInformation?: string | null;
+  noVisibleSpoilage?: boolean;
+  properStorageConfirmed?: boolean;
+  safePackagingConfirmed?: boolean;
+  withinConsumptionPeriod?: boolean;
+  foodInformationConfirmed?: boolean;
+  safetyDeclaredAt?: string | null;
   donationId: number;
   donorId: number;
 acceptedByNgoId: number | null;
@@ -69,6 +80,14 @@ acceptedByNgoId: number | null;
 }
 
 export interface CreateDonationRequest {
+  preparedAt?: string | null;
+  foodExpiresAt?: string | null;
+  allergenInformation?: string | null;
+  noVisibleSpoilage?: boolean;
+  properStorageConfirmed?: boolean;
+  safePackagingConfirmed?: boolean;
+  withinConsumptionPeriod?: boolean;
+  foodInformationConfirmed?: boolean;
   foodName: string;
   foodCategory: string;
   quantity: number;
@@ -94,7 +113,7 @@ export interface VolunteerAssignment {
   volunteerId: number;
   assignedByNgoId: number;
   assignedAt: string;
-  status: 'Assigned' | 'PickedUp' | 'Delivered' | 'Completed';
+  status: 'Assigned' | 'PickedUp' | 'Delivered' | 'Completed' | 'Expired' | 'Cancelled' | 'Failed';
 }
 
 export interface DonorDashboardStats {

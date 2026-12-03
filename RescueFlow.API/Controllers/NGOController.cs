@@ -21,6 +21,15 @@ public class NGOController(RescueFlowDbContext db) : ControllerBase
         var n = await db.NGOProfiles.SingleOrDefaultAsync(n => n.UserId == Id);
         if (n?.IsVerified == true) return Conflict(new { message="Approved profiles cannot be edited. Contact an administrator." });
         if (n == null) { n = new NGOProfile { UserId=Id }; db.NGOProfiles.Add(n); }
+        if (!string.Equals(
+            n.Location?.Trim(),
+            r.Location.Trim(),
+            StringComparison.Ordinal))
+        {
+            n.Latitude = null;
+            n.Longitude = null;
+        }
+
         n.OrganizationName=r.OrganizationName.Trim(); n.MaximumCapacity=r.MaximumCapacity; n.CapacityUnit=r.CapacityUnit.Trim(); n.Location=r.Location.Trim(); n.VerificationStatus="Pending"; n.IsVerified=false; n.UpdatedAt=DateTime.UtcNow;
         await NotificationService.Admins(db, "An NGO has submitted organization details for review.");
         try { await db.SaveChangesAsync(); } catch (DbUpdateConcurrencyException) { return Conflict(new { message="Profile changed. Refresh and retry." }); }

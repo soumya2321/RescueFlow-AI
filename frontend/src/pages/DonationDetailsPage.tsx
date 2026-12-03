@@ -1,3 +1,11 @@
+import { IntelligentRecommendations } from '../components/IntelligentRecommendations';
+import { MatchingLocationSettings } from '../components/MatchingLocationSettings';
+import { useRescueStatusRefresh } from '../hooks/useRescueStatusRefresh';
+import { DonationExpirationCountdown } from '../components/DonationExpirationCountdown';
+import { AssignmentOtpVerifier } from '../components/AssignmentOtpVerifier';
+import { AssignmentOtpGenerator } from '../components/AssignmentOtpGenerator';
+import { FoodSafetyStatus } from '../components/FoodSafetyStatus';
+import { AssignmentNavigation } from '../components/AssignmentNavigation';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Clock, MapPin, Package, ShieldCheck, Truck } from 'lucide-react';
@@ -57,7 +65,7 @@ export const DonationDetailsPage: React.FC = () => {
         }
       }
 
-      if (user?.role === 'NGO' || user?.role === 'Volunteer') {
+      if (user?.role === 'NGO' || user?.role === 'Volunteer' || (user?.role === 'Donor' && d.donorId === user.userId)) {
         try {
           const a = await assignmentsApi.getByDonation(donationId);
           setAssignment(a);
@@ -75,6 +83,18 @@ export const DonationDetailsPage: React.FC = () => {
   useEffect(() => {
     if (donationId) loadDetails();
   }, [donationId, user?.userId, user?.role]);
+
+  useRescueStatusRefresh(
+    async () => {
+      const updated = await donationsApi.getById(donationId);
+
+      if (updated.status !== donation?.status) {
+        await loadDetails();
+      }
+    },
+    Boolean(donationId && donation && !loading && !actionLoading && !pendingAction),
+    `${donationId}:${user?.userId}:${user?.role}`
+  );
 
   const executeConfirmed = async () => {
     if (!pendingAction) return;
@@ -218,6 +238,90 @@ const allowedNextStatuses =
         </div>
       )}
 
+      {user?.role === 'Volunteer' &&
+        assignment &&
+        (assignment.status === 'Assigned' ||
+         assignment.status === 'PickedUp') && (
+          <AssignmentNavigation
+            donationId={donation.donationId}
+          />
+      )}
+
+      {user?.role === 'Donor' &&
+        user.userId === donation.donorId &&
+        donation.status === 'Available' && (
+          <a
+            href={`/donations/${donation.donationId}/edit`}
+            className="inline-flex px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-sm"
+          >
+            Edit Donation and Safety Declaration
+          </a>
+      )}
+
+      <FoodSafetyStatus donation={donation} />
+
+      {user?.role === 'Donor' &&
+        isOwner &&
+        assignment &&
+        assignment.status === 'Assigned' &&
+        donation.status === 'Assigned' && (
+          <AssignmentOtpGenerator
+            key={`${assignment.assignmentId}-pickup`}
+            assignmentId={assignment.assignmentId}
+            purpose="pickup"
+          />
+      )}
+
+      {isNgoOwner &&
+        assignment &&
+        assignment.status === 'PickedUp' &&
+        donation.status === 'PickedUp' && (
+          <AssignmentOtpGenerator
+            key={`${assignment.assignmentId}-delivery`}
+            assignmentId={assignment.assignmentId}
+            purpose="delivery"
+          />
+      )}
+
+      <DonationExpirationCountdown donation={donation} />
+
+      {user?.role === 'Donor' &&
+        donation.donorId === user.userId &&
+        donation.status === 'Available' && (
+          <MatchingLocationSettings
+            key={`donation-${donation.donationId}`}
+            mode="donation"
+            donationId={donation.donationId}
+            initialLatitude={donation.pickupLatitude}
+            initialLongitude={donation.pickupLongitude}
+          />
+      )}
+
+      {user?.role === 'Donor' &&
+        donation.donorId === user.userId &&
+        donation.status === 'Available' && (
+          <IntelligentRecommendations
+            key={`ngos-${donation.donationId}`}
+            mode="ngos"
+            donationId={donation.donationId}
+          />
+      )}
+
+      {user?.role === 'NGO' &&
+        donation.acceptedByNgoId === user.userId &&
+        donation.status === 'Accepted' &&
+        !assignment && (
+          <IntelligentRecommendations
+            key={`volunteers-${donation.donationId}`}
+            mode="volunteers"
+            donationId={donation.donationId}
+            selectedVolunteerId={Number(volunteerIdInput)}
+            onSelectVolunteer={id =>
+              setVolunteerIdInput(String(id))
+            }
+          />
+      )}
+
       {/* Status Workflow & Volunteer Assignment */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
         <h2 className="font-semibold text-slate-900 flex items-center gap-2">
@@ -269,46 +373,46 @@ const allowedNextStatuses =
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div className="text-sm">
               <div className="font-semibold text-slate-900">
-                Assignment #{assignment.assignmentId} &middot; Volunteer #{assignment.volunteerId}
+                Assignment #{assignment.assignmentId}
+                {user?.role !== 'Donor' && (
+                  <> &middot; Volunteer #{assignment.volunteerId}</>
+                )}
               </div>
               <div className="text-xs text-slate-500">
-                Status: <strong>{assignment.status}</strong> &middot; Assigned {new Date(assignment.assignedAt).toLocaleString()}
+                Status: <strong>{assignment.status}</strong>
+                {assignment.assignedAt && (
+                  <> &middot; Assigned {new Date(assignment.assignedAt).toLocaleString()}</>
+                )}
               </div>
             </div>
             <div className="flex gap-2">
-              {user?.role === 'Volunteer' && assignment.status === 'Assigned' && (
-                <button
-                  onClick={() =>
-                    setPendingAction({
-                      title: 'Confirm Pickup?',
-                      message: 'Confirm that you have picked up this donation from the donor.',
-                      run: async () => {
-                        await assignmentsApi.confirmPickup(assignment.assignmentId);
-                        showToast('Pickup confirmed!', 'success');
-                      }
-                    })
-                  }
-                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold"
-                >
-                  Confirm Pickup
-                </button>
+              {user?.role === 'Volunteer' &&
+                assignment.volunteerId === user.userId &&
+                assignment.status === 'Assigned' &&
+                donation.status === 'Assigned' && (
+                  <AssignmentOtpVerifier
+                    key={`${assignment.assignmentId}-pickup`}
+                    assignmentId={assignment.assignmentId}
+                    purpose="pickup"
+                    onVerified={async () => {
+                      showToast('Pickup OTP verified successfully!', 'success');
+                      await loadDetails();
+                    }}
+                  />
               )}
-              {user?.role === 'Volunteer' && assignment.status === 'PickedUp' && (
-                <button
-                  onClick={() =>
-                    setPendingAction({
-                      title: 'Confirm Delivery?',
-                      message: 'Confirm that you have delivered this donation to the NGO.',
-                      run: async () => {
-                        await assignmentsApi.confirmDelivery(assignment.assignmentId);
-                        showToast('Delivery confirmed!', 'success');
-                      }
-                    })
-                  }
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
-                >
-                  Confirm Delivery
-                </button>
+              {user?.role === 'Volunteer' &&
+                assignment.volunteerId === user.userId &&
+                assignment.status === 'PickedUp' &&
+                donation.status === 'PickedUp' && (
+                  <AssignmentOtpVerifier
+                    key={`${assignment.assignmentId}-delivery`}
+                    assignmentId={assignment.assignmentId}
+                    purpose="delivery"
+                    onVerified={async () => {
+                      showToast('Delivery OTP verified successfully!', 'success');
+                      await loadDetails();
+                    }}
+                  />
               )}
               {isNgoOwner && assignment.status === 'Delivered' && (
                 <button

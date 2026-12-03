@@ -1,3 +1,6 @@
+import { MatchingLocationSettings } from '../components/MatchingLocationSettings';
+import { NGOCategorySettings } from '../components/NGOCategorySettings';
+import { PickupOpportunities } from '../components/PickupOpportunities';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -108,6 +111,28 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {user?.role === 'Volunteer' && <PickupOpportunities />}
+
+      {user?.role === 'Volunteer' && (
+        <MatchingLocationSettings
+          key={`volunteer-${user.userId}`}
+          mode="volunteer"
+        />
+      )}
+
+      {user?.role === 'NGO' && (
+        <NGOCategorySettings
+          key={`ngo-categories-${user.userId}`}
+        />
+      )}
+
+      {user?.role === 'NGO' && (
+        <MatchingLocationSettings
+          key={`ngo-${user.userId}`}
+          mode="ngo"
+        />
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">
@@ -252,10 +277,10 @@ export const DashboardPage: React.FC = () => {
               >
                 <div>
                   <div className="font-semibold text-sm text-slate-900">
-                    #{d.donationId} · {d.foodName}
+                    #{d.donationId} Â· {d.foodName}
                   </div>
                   <div className="text-xs text-slate-500">
-                    {d.quantity} {d.unit} · {d.foodCategory} · {d.pickupAddress}
+                    {d.quantity} {d.unit} Â· {d.foodCategory} Â· {d.pickupAddress}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
