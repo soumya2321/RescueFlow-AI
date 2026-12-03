@@ -139,6 +139,16 @@ private static readonly string[] ValidStorageTypes =
         public async Task<ActionResult<Donation>> CreateDonation(
             [FromBody] Donation donation)
         {
+            if (!IntelligentMatchingService.ValidCoordinates(
+                donation.PickupLatitude,
+                donation.PickupLongitude))
+            {
+                return BadRequest(new
+                {
+                    message = "Provide valid latitude and longitude together, or leave both empty."
+                });
+            }
+
             if (donation.PreparedAt == null ||
     donation.FoodExpiresAt == null ||
     donation.PreparedAt > DateTime.UtcNow ||

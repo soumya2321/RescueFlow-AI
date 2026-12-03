@@ -81,12 +81,7 @@ namespace RescueFlow.API.Controllers
                     message = "This volunteer is no longer available for pickup. Refresh recommendations and select another volunteer."
                 });
 
-            if (donation.FoodExpiresAt.HasValue &&
-                donation.FoodExpiresAt.Value <= DateTime.UtcNow)
-                return BadRequest(new
-                {
-                    message = "The food consumption deadline has expired."
-                });
+
 
             if (await _context.VolunteerAssignments.AnyAsync(a => a.DonationId == request.DonationId))
                 return Conflict("This donation already has an assignment.");

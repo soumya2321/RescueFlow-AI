@@ -208,6 +208,7 @@ app.UseCors("AllowFrontend");
 // app.UseHttpsRedirection();
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.UseMiddleware<NotificationPushMiddleware>();
 // Enforce live verification on NGO rescue mutations, not login/profile access.

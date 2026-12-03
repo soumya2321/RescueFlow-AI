@@ -27,7 +27,8 @@ namespace RescueFlow.API.Controllers
                 .AsNoTracking()
                 .Where(u =>
                     u.Role == "Volunteer" &&
-                    u.IsActive)
+                    u.IsActive &&
+                    u.IsAvailableForPickup)
                 .OrderBy(u => u.FullName)
                 .Select(u => new
                 {
