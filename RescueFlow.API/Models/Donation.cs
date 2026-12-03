@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -38,6 +38,25 @@ public int? AcceptedByNgoId { get; set; }
         public string StorageType { get; set; } = string.Empty;
 
         public DateTime PickupDeadline { get; set; }
+
+        public bool NoVisibleSpoilage { get; set; }
+
+        public bool ProperStorageConfirmed { get; set; }
+
+        public bool SafePackagingConfirmed { get; set; }
+
+        public bool WithinConsumptionPeriod { get; set; }
+
+        public bool FoodInformationConfirmed { get; set; }
+
+        public DateTime? SafetyDeclaredAt { get; set; }
+
+        public DateTime? PreparedAt { get; set; }
+
+        public DateTime? FoodExpiresAt { get; set; }
+
+        [System.ComponentModel.DataAnnotations.MaxLength(500)]
+        public string? AllergenInformation { get; set; }
 
         [Required]
         [MaxLength(500)]

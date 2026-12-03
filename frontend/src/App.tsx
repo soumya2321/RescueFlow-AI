@@ -49,7 +49,16 @@ export default function App() {
                 path="/donations/create"
                 element={
                   <ProtectedRoute allowedRoles={['Donor']}>
-                    <CreateDonationPage />
+                    <CreateDonationPage key="create" />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/donations/:id/edit"
+                element={
+                  <ProtectedRoute allowedRoles={['Donor']}>
+                    <CreateDonationPage key="edit" />
                   </ProtectedRoute>
                 }
               />

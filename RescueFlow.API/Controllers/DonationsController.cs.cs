@@ -113,6 +113,33 @@ private static readonly string[] ValidStorageTypes =
         public async Task<ActionResult<Donation>> CreateDonation(
             [FromBody] Donation donation)
         {
+            if (donation.PreparedAt == null ||
+    donation.FoodExpiresAt == null ||
+    donation.PreparedAt > DateTime.UtcNow ||
+    donation.FoodExpiresAt <= DateTime.UtcNow ||
+    donation.FoodExpiresAt <= donation.PreparedAt ||
+    donation.PickupDeadline >= donation.FoodExpiresAt ||
+    string.IsNullOrWhiteSpace(donation.AllergenInformation) ||
+    donation.AllergenInformation.Length > 500)
+{
+    return BadRequest(new
+    {
+        message = "Provide valid preparation, expiry and allergen information. Pickup must occur before expiry."
+    });
+}
+
+if (!donation.NoVisibleSpoilage ||
+                !donation.ProperStorageConfirmed ||
+                !donation.SafePackagingConfirmed ||
+                !donation.WithinConsumptionPeriod ||
+                !donation.FoodInformationConfirmed)
+            {
+                return BadRequest(
+                    "All food safety declarations must be confirmed.");
+            }
+
+            donation.SafetyDeclaredAt = DateTime.UtcNow;
+
             if (string.IsNullOrWhiteSpace(donation.FoodName))
                 return BadRequest("Food name is required.");
 
@@ -196,6 +223,31 @@ donation.AcceptedByNgoId = null;
         public async Task<IActionResult> UpdateDonation(
             int id, [FromBody] Donation updatedDonation)
         {
+            if (updatedDonation.PreparedAt == null ||
+    updatedDonation.FoodExpiresAt == null ||
+    updatedDonation.PreparedAt > DateTime.UtcNow ||
+    updatedDonation.FoodExpiresAt <= DateTime.UtcNow ||
+    updatedDonation.FoodExpiresAt <= updatedDonation.PreparedAt ||
+    updatedDonation.PickupDeadline >= updatedDonation.FoodExpiresAt ||
+    string.IsNullOrWhiteSpace(updatedDonation.AllergenInformation) ||
+    updatedDonation.AllergenInformation.Length > 500)
+{
+    return BadRequest(new
+    {
+        message = "Provide valid preparation, expiry and allergen information. Pickup must occur before expiry."
+    });
+}
+
+if (!updatedDonation.NoVisibleSpoilage ||
+                !updatedDonation.ProperStorageConfirmed ||
+                !updatedDonation.SafePackagingConfirmed ||
+                !updatedDonation.WithinConsumptionPeriod ||
+                !updatedDonation.FoodInformationConfirmed)
+            {
+                return BadRequest(
+                    "All food safety declarations must be confirmed.");
+            }
+
             var donation = await _context.Donations
                 .FirstOrDefaultAsync(d => d.DonationId == id);
 
@@ -261,6 +313,15 @@ if (updatedDonation.Quantity > 99999999.99m ||
             donation.Quantity = updatedDonation.Quantity;
             donation.Unit = updatedDonation.Unit;
             donation.FoodCondition = updatedDonation.FoodCondition;
+            donation.PreparedAt = updatedDonation.PreparedAt;
+            donation.FoodExpiresAt = updatedDonation.FoodExpiresAt;
+            donation.AllergenInformation = updatedDonation.AllergenInformation;
+            donation.NoVisibleSpoilage = updatedDonation.NoVisibleSpoilage;
+            donation.ProperStorageConfirmed = updatedDonation.ProperStorageConfirmed;
+            donation.SafePackagingConfirmed = updatedDonation.SafePackagingConfirmed;
+            donation.WithinConsumptionPeriod = updatedDonation.WithinConsumptionPeriod;
+            donation.FoodInformationConfirmed = updatedDonation.FoodInformationConfirmed;
+            donation.SafetyDeclaredAt = DateTime.UtcNow;
             donation.StorageType = updatedDonation.StorageType;
             donation.PickupDeadline = updatedDonation.PickupDeadline;
             donation.PickupAddress = updatedDonation.PickupAddress;
@@ -465,6 +526,26 @@ if (donation.Status != "Available")
 // Record the NGO that accepts the donation.
 if (validStatus == "Accepted")
 {
+    if (!donation.NoVisibleSpoilage ||
+        !donation.ProperStorageConfirmed ||
+        !donation.SafePackagingConfirmed ||
+        !donation.WithinConsumptionPeriod ||
+        !donation.FoodInformationConfirmed ||
+        donation.SafetyDeclaredAt == null ||
+        donation.PreparedAt == null ||
+        donation.FoodExpiresAt == null ||
+        donation.PreparedAt > DateTime.UtcNow ||
+        donation.FoodExpiresAt <= donation.PreparedAt ||
+        donation.FoodExpiresAt <= DateTime.UtcNow ||
+        donation.PickupDeadline >= donation.FoodExpiresAt ||
+        string.IsNullOrWhiteSpace(donation.AllergenInformation))
+    {
+        return BadRequest(new
+        {
+            message = "The donor must complete the food safety declaration before acceptance."
+        });
+    }
+
     if (donation.PickupDeadline <= DateTime.UtcNow)
     {
         return BadRequest(new

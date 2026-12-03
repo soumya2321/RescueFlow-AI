@@ -49,6 +49,15 @@ export interface LoginRequest {
 }
 
 export interface Donation {
+  preparedAt?: string | null;
+  foodExpiresAt?: string | null;
+  allergenInformation?: string | null;
+  noVisibleSpoilage?: boolean;
+  properStorageConfirmed?: boolean;
+  safePackagingConfirmed?: boolean;
+  withinConsumptionPeriod?: boolean;
+  foodInformationConfirmed?: boolean;
+  safetyDeclaredAt?: string | null;
   donationId: number;
   donorId: number;
 acceptedByNgoId: number | null;
@@ -69,6 +78,14 @@ acceptedByNgoId: number | null;
 }
 
 export interface CreateDonationRequest {
+  preparedAt?: string | null;
+  foodExpiresAt?: string | null;
+  allergenInformation?: string | null;
+  noVisibleSpoilage?: boolean;
+  properStorageConfirmed?: boolean;
+  safePackagingConfirmed?: boolean;
+  withinConsumptionPeriod?: boolean;
+  foodInformationConfirmed?: boolean;
   foodName: string;
   foodCategory: string;
   quantity: number;

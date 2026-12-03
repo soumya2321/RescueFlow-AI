@@ -1,3 +1,4 @@
+import { FoodSafetyStatus } from '../components/FoodSafetyStatus';
 import { AssignmentNavigation } from '../components/AssignmentNavigation';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -227,6 +228,19 @@ const allowedNextStatuses =
             donationId={donation.donationId}
           />
       )}
+
+      {user?.role === 'Donor' &&
+        user.userId === donation.donorId &&
+        donation.status === 'Available' && (
+          <a
+            href={`/donations/${donation.donationId}/edit`}
+            className="inline-flex px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold text-sm"
+          >
+            Edit Donation and Safety Declaration
+          </a>
+      )}
+
+      <FoodSafetyStatus donation={donation} />
 
       {/* Status Workflow & Volunteer Assignment */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
