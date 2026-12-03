@@ -477,7 +477,20 @@ if (validStatus == "Accepted")
 }
 
 if (validStatus == "Accepted")
-    NotificationService.Add(_context, "Donation accepted", "Your donation was accepted: " + donation.FoodName, donation.DonorId);
+{
+    NotificationService.Add(
+        _context,
+        "Donation accepted",
+        "Your donation was accepted: " + donation.FoodName,
+        donation.DonorId
+    );
+
+    await NotificationService.Volunteers(
+        _context,
+        "An NGO accepted " + donation.FoodName +
+        ". A new pickup opportunity is available."
+    );
+}
 else if (validStatus == "Cancelled" || validStatus == "Rejected" || validStatus == "Expired")
     NotificationService.Add(_context, "Donation status updated", donation.FoodName + " is " + validStatus + ".", donation.DonorId == userId ? null : donation.DonorId, donation.AcceptedByNgoId == userId ? null : donation.AcceptedByNgoId);
 donation.Status = validStatus;

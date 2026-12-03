@@ -16,4 +16,16 @@ public static class NotificationService {
         var ids = await db.NGOProfiles.Where(n => n.IsVerified && n.VerificationStatus == "Approved" && n.User.IsActive && n.User.Role == "NGO").Select(n => (int?)n.UserId).ToArrayAsync();
         Add(db, "New food donation", message, ids);
     }
+
+    public static async Task Volunteers(
+        RescueFlowDbContext db,
+        string message)
+    {
+        var ids = await db.Users
+            .Where(u => u.Role == "Volunteer" && u.IsActive)
+            .Select(u => (int?)u.UserId)
+            .ToArrayAsync();
+
+        Add(db, "New pickup opportunity", message, ids);
+    }
 }
