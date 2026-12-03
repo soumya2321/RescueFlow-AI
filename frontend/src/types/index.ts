@@ -49,6 +49,8 @@ export interface LoginRequest {
 }
 
 export interface Donation {
+  pickupLatitude?: number | null;
+  pickupLongitude?: number | null;
   preparedAt?: string | null;
   foodExpiresAt?: string | null;
   allergenInformation?: string | null;

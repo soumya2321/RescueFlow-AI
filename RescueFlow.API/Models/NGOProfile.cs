@@ -28,6 +28,12 @@ namespace RescueFlow.API.Models
         [MaxLength(500)]
         public string Location { get; set; } = string.Empty;
 
+        [Range(-90.0, 90.0)]
+        public double? Latitude { get; set; }
+
+        [Range(-180.0, 180.0)]
+        public double? Longitude { get; set; }
+
         [MaxLength(20)]
         public string VerificationStatus { get; set; } = "Pending";
 

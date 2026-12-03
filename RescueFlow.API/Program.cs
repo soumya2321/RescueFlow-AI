@@ -13,6 +13,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 
+builder.Services.AddSingleton<
+    RescueFlow.API.Services.IntelligentMatchingService>();
+
 if (builder.Configuration.GetValue<bool>(
     "DonationExpiration:Enabled"))
 {

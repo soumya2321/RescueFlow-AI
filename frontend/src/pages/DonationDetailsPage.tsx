@@ -1,3 +1,5 @@
+import { IntelligentRecommendations } from '../components/IntelligentRecommendations';
+import { MatchingLocationSettings } from '../components/MatchingLocationSettings';
 import { useRescueStatusRefresh } from '../hooks/useRescueStatusRefresh';
 import { DonationExpirationCountdown } from '../components/DonationExpirationCountdown';
 import { AssignmentOtpVerifier } from '../components/AssignmentOtpVerifier';
@@ -282,6 +284,43 @@ const allowedNextStatuses =
       )}
 
       <DonationExpirationCountdown donation={donation} />
+
+      {user?.role === 'Donor' &&
+        donation.donorId === user.userId &&
+        donation.status === 'Available' && (
+          <MatchingLocationSettings
+            key={`donation-${donation.donationId}`}
+            mode="donation"
+            donationId={donation.donationId}
+            initialLatitude={donation.pickupLatitude}
+            initialLongitude={donation.pickupLongitude}
+          />
+      )}
+
+      {user?.role === 'Donor' &&
+        donation.donorId === user.userId &&
+        donation.status === 'Available' && (
+          <IntelligentRecommendations
+            key={`ngos-${donation.donationId}`}
+            mode="ngos"
+            donationId={donation.donationId}
+          />
+      )}
+
+      {user?.role === 'NGO' &&
+        donation.acceptedByNgoId === user.userId &&
+        donation.status === 'Accepted' &&
+        !assignment && (
+          <IntelligentRecommendations
+            key={`volunteers-${donation.donationId}`}
+            mode="volunteers"
+            donationId={donation.donationId}
+            selectedVolunteerId={Number(volunteerIdInput)}
+            onSelectVolunteer={id =>
+              setVolunteerIdInput(String(id))
+            }
+          />
+      )}
 
       {/* Status Workflow & Volunteer Assignment */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">

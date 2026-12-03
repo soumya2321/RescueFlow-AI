@@ -1,4 +1,5 @@
-﻿import { PickupOpportunities } from '../components/PickupOpportunities';
+import { MatchingLocationSettings } from '../components/MatchingLocationSettings';
+import { PickupOpportunities } from '../components/PickupOpportunities';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -111,6 +112,20 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {user?.role === 'Volunteer' && <PickupOpportunities />}
+
+      {user?.role === 'Volunteer' && (
+        <MatchingLocationSettings
+          key={`volunteer-${user.userId}`}
+          mode="volunteer"
+        />
+      )}
+
+      {user?.role === 'NGO' && (
+        <MatchingLocationSettings
+          key={`ngo-${user.userId}`}
+          mode="ngo"
+        />
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-4">

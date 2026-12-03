@@ -62,6 +62,12 @@ public int? AcceptedByNgoId { get; set; }
         [MaxLength(500)]
         public string PickupAddress { get; set; } = string.Empty;
 
+        [Range(-90.0, 90.0)]
+        public double? PickupLatitude { get; set; }
+
+        [Range(-180.0, 180.0)]
+        public double? PickupLongitude { get; set; }
+
         [MaxLength(1000)]
         public string? Description { get; set; }
 

@@ -65,6 +65,28 @@ private static readonly string[] ValidStorageTypes =
             return query.Where(d => false);
         }
 
+        private void ProtectPickupCoordinates(
+            Donation donation,
+            int userId)
+        {
+            var allowed =
+                User.IsInRole("Admin") ||
+                (User.IsInRole("Donor") &&
+                 donation.DonorId == userId) ||
+                (User.IsInRole("NGO") &&
+                 donation.AcceptedByNgoId == userId) ||
+                User.IsInRole("Volunteer");
+
+            // Volunteer access is already restricted
+            // by the VisibleDonations ownership query.
+
+            if (!allowed)
+            {
+                donation.PickupLatitude = null;
+                donation.PickupLongitude = null;
+            }
+        }
+
         // GET: api/donations
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Donation>>> GetDonations()
@@ -77,6 +99,7 @@ private static readonly string[] ValidStorageTypes =
 
             foreach (var donation in donations)
             {
+                ProtectPickupCoordinates(donation, userId);
                 var urgency = _urgencyService.CalculateUrgency(donation);
 
                 donation.UrgencyScore = urgency.Score;
@@ -85,6 +108,7 @@ private static readonly string[] ValidStorageTypes =
 
             return Ok(donations);
         }
+
 
         // GET: api/donations/1
         [HttpGet("{id:int}")]
@@ -98,6 +122,8 @@ private static readonly string[] ValidStorageTypes =
 
             if (donation == null)
                 return NotFound("Donation not found.");
+
+            ProtectPickupCoordinates(donation, userId);
 
             var urgency = _urgencyService.CalculateUrgency(donation);
 
@@ -337,6 +363,15 @@ if (updatedDonation.Quantity > 99999999.99m ||
             donation.SafetyDeclaredAt = DateTime.UtcNow;
             donation.StorageType = updatedDonation.StorageType;
             donation.PickupDeadline = updatedDonation.PickupDeadline;
+            if (!string.Equals(
+                donation.PickupAddress?.Trim(),
+                updatedDonation.PickupAddress?.Trim(),
+                StringComparison.Ordinal))
+            {
+                donation.PickupLatitude = null;
+                donation.PickupLongitude = null;
+            }
+
             donation.PickupAddress = updatedDonation.PickupAddress;
             donation.Description = updatedDonation.Description;
             donation.UpdatedAt = DateTime.UtcNow;
@@ -607,6 +642,7 @@ return Ok(donation);
         }
 
 
+
         // GET: api/donations/1/urgency
         [HttpGet("{id:int}/urgency")]
         public async Task<IActionResult> GetDonationUrgency(int id)
@@ -620,10 +656,13 @@ return Ok(donation);
             if (donation == null)
                 return NotFound("Donation not found.");
 
+            ProtectPickupCoordinates(donation, userId);
+
             var urgency = _urgencyService.CalculateUrgency(donation);
 
             return Ok(urgency);
         }
+
 
         // GET: api/donations/urgency-ranking
         [HttpGet("urgency-ranking")]
