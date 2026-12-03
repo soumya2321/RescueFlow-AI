@@ -56,6 +56,15 @@ namespace RescueFlow.API.Data
 
                 entity.Property(d => d.AcceptedByNgoId)
                     .IsConcurrencyToken();
+
+                entity.Property(d => d.PickupDeadline)
+                    .IsConcurrencyToken();
+
+                entity.Property(d => d.FoodExpiresAt)
+                    .IsConcurrencyToken();
+
+                entity.Property(d => d.UpdatedAt)
+                    .IsConcurrencyToken();
             });
 
             // Volunteer assignment configuration
@@ -78,6 +87,12 @@ namespace RescueFlow.API.Data
 
                 entity.HasIndex(a => a.DonationId)
                     .IsUnique();
+
+                entity.Property(a => a.Status)
+                    .IsConcurrencyToken();
+
+                entity.Property(a => a.OtpVersion)
+                    .IsConcurrencyToken();
             });
 
             // NGO profile configuration

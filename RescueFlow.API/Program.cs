@@ -12,6 +12,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
+
+if (builder.Configuration.GetValue<bool>(
+    "DonationExpiration:Enabled"))
+{
+    builder.Services.AddHostedService<
+        RescueFlow.API.Services.DonationExpirationService>();
+}
 builder.Logging.AddFilter(
     "Microsoft.AspNetCore.Hosting.Diagnostics",
     LogLevel.Warning);

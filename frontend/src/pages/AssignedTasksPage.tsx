@@ -1,3 +1,5 @@
+import { useRescueStatusRefresh } from '../hooks/useRescueStatusRefresh';
+import { DonationExpirationCountdown } from '../components/DonationExpirationCountdown';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin } from 'lucide-react';
@@ -42,6 +44,26 @@ export const AssignedTasksPage: React.FC = () => {
   }, []);
 
 
+  useRescueStatusRefresh(
+    async () => {
+      const [assignments, donations] = await Promise.all([
+        assignmentsApi.getMyAssignments(),
+        donationsApi.getAll()
+      ]);
+
+      const map = new Map(
+        donations.map(d => [d.donationId, d])
+      );
+
+      setTasks(assignments.map(a => ({
+        assignment: a,
+        donation: map.get(a.donationId)
+      })));
+    },
+    !loading && !error,
+    'assigned-tasks'
+  );
+
   if (loading) return <LoadingSpinner label="Loading assigned pickup tasks..." />;
   if (error) return <ErrorBanner message={error} onRetry={loadTasks} />;
 
@@ -72,6 +94,10 @@ export const AssignedTasksPage: React.FC = () => {
                 </div>
                 <StatusBadge status={assignment.status} />
               </div>
+
+              {donation && (
+                <DonationExpirationCountdown donation={donation} />
+              )}
 
               {donation && (
                 <div className="text-xs text-slate-600 flex items-center gap-1.5">

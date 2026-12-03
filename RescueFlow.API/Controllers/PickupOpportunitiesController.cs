@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RescueFlow.API.Data;
@@ -28,6 +28,8 @@ namespace RescueFlow.API.Controllers
                 .Where(d =>
                     d.Status == "Accepted" &&
                     d.PickupDeadline > now &&
+                    (!d.FoodExpiresAt.HasValue ||
+                     d.FoodExpiresAt.Value > now) &&
                     !_context.VolunteerAssignments.Any(a =>
                         a.DonationId == d.DonationId))
                 .OrderBy(d => d.PickupDeadline)

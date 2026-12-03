@@ -111,7 +111,7 @@ export interface VolunteerAssignment {
   volunteerId: number;
   assignedByNgoId: number;
   assignedAt: string;
-  status: 'Assigned' | 'PickedUp' | 'Delivered' | 'Completed';
+  status: 'Assigned' | 'PickedUp' | 'Delivered' | 'Completed' | 'Expired' | 'Cancelled' | 'Failed';
 }
 
 export interface DonorDashboardStats {

@@ -57,7 +57,19 @@ namespace RescueFlow.API.Controllers
             if (donation.Status != "Accepted")
                 return BadRequest("Donation must be Accepted before assignment.");
             if (donation.PickupDeadline <= DateTime.UtcNow)
-                return BadRequest(new { message = "The pickup deadline has expired." });
+                return BadRequest(new
+                {
+                    message = "The pickup deadline has expired."
+                });
+
+            if (donation.FoodExpiresAt.HasValue &&
+                donation.FoodExpiresAt.Value <= DateTime.UtcNow)
+            {
+                return BadRequest(new
+                {
+                    message = "The food consumption deadline has expired."
+                });
+            }
 
             var volunteer = await _context.Users.FindAsync(request.VolunteerId);
             if (volunteer == null || volunteer.Role != "Volunteer" || !volunteer.IsActive)

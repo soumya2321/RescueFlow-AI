@@ -312,6 +312,19 @@ if (updatedDonation.Quantity > 99999999.99m ||
             donation.FoodCategory = updatedDonation.FoodCategory;
             donation.Quantity = updatedDonation.Quantity;
             donation.Unit = updatedDonation.Unit;
+            // Do not revive a donation whose original
+            // deadline has already passed.
+
+            if (donation.PickupDeadline <= DateTime.UtcNow ||
+                (donation.FoodExpiresAt.HasValue &&
+                 donation.FoodExpiresAt.Value <= DateTime.UtcNow))
+            {
+                return BadRequest(new
+                {
+                    message = "Expired donations cannot be edited. Create a new donation if appropriate."
+                });
+            }
+
             donation.FoodCondition = updatedDonation.FoodCondition;
             donation.PreparedAt = updatedDonation.PreparedAt;
             donation.FoodExpiresAt = updatedDonation.FoodExpiresAt;

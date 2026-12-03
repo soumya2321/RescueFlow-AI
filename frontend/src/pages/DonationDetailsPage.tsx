@@ -1,3 +1,5 @@
+import { useRescueStatusRefresh } from '../hooks/useRescueStatusRefresh';
+import { DonationExpirationCountdown } from '../components/DonationExpirationCountdown';
 import { AssignmentOtpVerifier } from '../components/AssignmentOtpVerifier';
 import { AssignmentOtpGenerator } from '../components/AssignmentOtpGenerator';
 import { FoodSafetyStatus } from '../components/FoodSafetyStatus';
@@ -79,6 +81,18 @@ export const DonationDetailsPage: React.FC = () => {
   useEffect(() => {
     if (donationId) loadDetails();
   }, [donationId, user?.userId, user?.role]);
+
+  useRescueStatusRefresh(
+    async () => {
+      const updated = await donationsApi.getById(donationId);
+
+      if (updated.status !== donation?.status) {
+        await loadDetails();
+      }
+    },
+    Boolean(donationId && donation && !loading && !actionLoading && !pendingAction),
+    `${donationId}:${user?.userId}:${user?.role}`
+  );
 
   const executeConfirmed = async () => {
     if (!pendingAction) return;
@@ -266,6 +280,8 @@ const allowedNextStatuses =
             purpose="delivery"
           />
       )}
+
+      <DonationExpirationCountdown donation={donation} />
 
       {/* Status Workflow & Volunteer Assignment */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
