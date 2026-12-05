@@ -6,10 +6,10 @@ import { useToast } from '../context/ToastContext';
 import { extractErrorMessage } from '../api/client';
 
 const DEMO_ACCOUNTS = [
-  { role: 'Donor', email: 'donor@demo.com', password: 'Password123!' },
-  { role: 'Volunteer', email: 'volunteer@demo.com', password: 'Password123!' },
-  { role: 'NGO', email: 'ngo@demo.com', password: 'Password123!' },
-  { role: 'Admin', email: 'admin@demo.com', password: 'Password123!' }
+  { role: 'Donor', email: 'demo1@gmail.com' },
+  { role: 'Volunteer', email: 'volunteer@gmail.com' },
+  { role: 'NGO', email: 'ngo@gmail.com' },
+  { role: 'Admin', email: 'admin@rescueflow.test' }
 ];
 
 export const LoginPage: React.FC = () => {
@@ -124,7 +124,8 @@ const handleDemoFill = async (demoEmail: string, demoPassword: string) => {
         </form>
 
       {/* Demo Login Accounts */}
-{import.meta.env.DEV && (
+{(import.meta.env.DEV ||
+  import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true') && (
 <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-900">
             <UserCheck className="w-4 h-4 text-emerald-600" />
@@ -135,14 +136,27 @@ const handleDemoFill = async (demoEmail: string, demoPassword: string) => {
               <button
                 key={acc.role}
                 type="button"
-                onClick={() => handleDemoFill(acc.email, acc.password)}
+                onClick={() => {
+  const demoPassword = sessionStorage.getItem('rescueflow_demo_password')
+    || window.prompt('Enter the presentation demo password');
+
+  if (!demoPassword) return;
+
+  sessionStorage.setItem(
+    'rescueflow_demo_password',
+    demoPassword
+  );
+
+  void handleDemoFill(acc.email, demoPassword);
+}}
 disabled={submitting}
                 className="text-left p-2.5 rounded-lg bg-white border border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50 transition"
               >
                 <div className="text-xs font-bold text-slate-900">{acc.role}</div>
                 <div className="text-[11px] text-slate-600 truncate">ID: {acc.email}</div>
-                <div className="text-[11px] font-mono text-emerald-700">PW: {acc.password}</div>
-              </button>
+                <div className="text-[11px] font-medium text-emerald-700">
+  Click to Sign In
+</div>              </button>
             ))}
           </div>
         </div>
